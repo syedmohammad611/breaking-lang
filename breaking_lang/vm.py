@@ -77,6 +77,26 @@ class VirtualMachine:
         except ValueError as exc:
             raise VMRuntimeError(f"Invalid input '{raw_s}' for type '{vtype}'") from exc
 
+    _CMP_OPS: dict[str, Callable[[Any, Any], bool]] = {
+        "CMP_GT": lambda a, b: a > b,
+        "CMP_LT": lambda a, b: a < b,
+        "CMP_GE": lambda a, b: a >= b,
+        "CMP_LE": lambda a, b: a <= b,
+        "CMP_EQ": lambda a, b: a == b,
+        "CMP_NE": lambda a, b: a != b,
+    }
+    _BIN_OPS: dict[str, Callable[[Any, Any], Any]] = {
+        "ADD": lambda a, b: a + b,
+        "SUB": lambda a, b: a - b,
+        "MUL": lambda a, b: a * b,
+    }
+
+    def _get_array(self, frame: Frame, slot: str, idx: Any) -> list[Any]:
+        arr = frame.arrays.get(slot)
+        if arr is None or not isinstance(idx, int) or idx < 0 or idx >= len(arr):
+            raise VMRuntimeError(f"Array index out of bounds: {slot}[{idx}]")
+        return arr
+
     def _format_output(self, val: Any) -> str:
         if isinstance(val, bool):
             return "pure" if val else "bunk"
@@ -142,9 +162,7 @@ class VirtualMachine:
             elif op == "LDIDX":
                 dst, slot, r_idx = ins.args
                 idx = frame.regs[r_idx]
-                arr = frame.arrays.get(slot)
-                if arr is None or not isinstance(idx, int) or idx < 0 or idx >= len(arr):
-                    raise VMRuntimeError(f"Array index out of bounds: {slot}[{idx}]")
+                arr = self._get_array(frame, slot, idx)
                 if arr[idx] is _UNINIT:
                     raise VMRuntimeError(f"Read of uninitialized array element {slot}[{idx}]")
                 frame.regs[dst] = arr[idx]
@@ -153,44 +171,25 @@ class VirtualMachine:
             elif op == "STIDX":
                 slot, r_idx, r_val = ins.args
                 idx = frame.regs[r_idx]
-                arr = frame.arrays.get(slot)
-                if arr is None or not isinstance(idx, int) or idx < 0 or idx >= len(arr):
-                    raise VMRuntimeError(f"Array index out of bounds: {slot}[{idx}]")
+                arr = self._get_array(frame, slot, idx)
                 arr[idx] = frame.regs[r_val]
                 pc += 1
 
-            elif op in ("ADD", "SUB", "MUL", "DIV", "MOD", "CMP_GT", "CMP_LT", "CMP_GE", "CMP_LE", "CMP_EQ", "CMP_NE"):
+            elif op in ("ADD", "SUB", "MUL", "DIV", "MOD") or op in self._CMP_OPS:
                 dst, ra, rb = ins.args
                 a, b = frame.regs[ra], frame.regs[rb]
-                if op == "ADD":
-                    frame.regs[dst] = a + b
-                elif op == "SUB":
-                    frame.regs[dst] = a - b
-                elif op == "MUL":
-                    frame.regs[dst] = a * b
+                if op in self._BIN_OPS:
+                    frame.regs[dst] = self._BIN_OPS[op](a, b)
+                elif op in self._CMP_OPS:
+                    frame.regs[dst] = self._CMP_OPS[op](a, b)
                 elif op == "DIV":
                     if b == 0:
                         raise VMRuntimeError("Division by zero")
-                    if isinstance(a, int) and isinstance(b, int):
-                        frame.regs[dst] = int(a / b)
-                    else:
-                        frame.regs[dst] = a / b
+                    frame.regs[dst] = int(a / b) if isinstance(a, int) and isinstance(b, int) else a / b
                 elif op == "MOD":
                     if b == 0:
                         raise VMRuntimeError("Modulo by zero")
                     frame.regs[dst] = a % b
-                elif op == "CMP_GT":
-                    frame.regs[dst] = a > b
-                elif op == "CMP_LT":
-                    frame.regs[dst] = a < b
-                elif op == "CMP_GE":
-                    frame.regs[dst] = a >= b
-                elif op == "CMP_LE":
-                    frame.regs[dst] = a <= b
-                elif op == "CMP_EQ":
-                    frame.regs[dst] = a == b
-                elif op == "CMP_NE":
-                    frame.regs[dst] = a != b
                 pc += 1
 
             elif op == "NEG":
@@ -262,9 +261,7 @@ class VirtualMachine:
             elif op == "READ_IDX":
                 slot, r_idx, vtype = ins.args
                 idx = frame.regs[r_idx]
-                arr = frame.arrays.get(slot)
-                if arr is None or not isinstance(idx, int) or idx < 0 or idx >= len(arr):
-                    raise VMRuntimeError(f"Array index out of bounds: {slot}[{idx}]")
+                arr = self._get_array(frame, slot, idx)
                 arr[idx] = self._read_input(vtype)
                 pc += 1
 

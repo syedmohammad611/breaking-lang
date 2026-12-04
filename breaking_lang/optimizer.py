@@ -101,39 +101,35 @@ def build_basic_blocks_and_cfg(func_instrs: list[TACInstruction]) -> tuple[list[
     return blocks, edges
 
 
+_CMP_EVAL = {
+    ">": lambda a, b: a > b,
+    "<": lambda a, b: a < b,
+    ">=": lambda a, b: a >= b,
+    "<=": lambda a, b: a <= b,
+    "==": lambda a, b: a == b,
+    "!=": lambda a, b: a != b,
+}
+
+
 def _eval_binary_const(op: str, a: TACConst, b: TACConst) -> TACConst | None:
     try:
         if op in ("/", "%") and b.value == 0:
             return None  # Preserve division-by-zero runtime trap
+        if op in _CMP_EVAL:
+            return TACConst("legit", _CMP_EVAL[op](a.value, b.value))
+        rt = "formula" if (op == "+" and a.lit_type == "formula") else (
+            "purity" if "purity" in (a.lit_type, b.lit_type) else "crystal"
+        )
         if op == "+":
-            val = a.value + b.value
-            rt = "formula" if a.lit_type == "formula" else ("purity" if "purity" in (a.lit_type, b.lit_type) else "crystal")
-            return TACConst(rt, val)
+            return TACConst(rt, a.value + b.value)
         if op == "-":
-            rt = "purity" if "purity" in (a.lit_type, b.lit_type) else "crystal"
             return TACConst(rt, a.value - b.value)
         if op == "*":
-            rt = "purity" if "purity" in (a.lit_type, b.lit_type) else "crystal"
             return TACConst(rt, a.value * b.value)
         if op == "/":
-            if a.lit_type == "crystal" and b.lit_type == "crystal":
-                # Integer truncation towards zero
-                return TACConst("crystal", int(a.value / b.value))
-            return TACConst("purity", a.value / b.value)
+            return TACConst("crystal", int(a.value / b.value)) if rt == "crystal" else TACConst("purity", a.value / b.value)
         if op == "%":
             return TACConst("crystal", a.value % b.value)
-        if op == ">":
-            return TACConst("legit", a.value > b.value)
-        if op == "<":
-            return TACConst("legit", a.value < b.value)
-        if op == ">=":
-            return TACConst("legit", a.value >= b.value)
-        if op == "<=":
-            return TACConst("legit", a.value <= b.value)
-        if op == "==":
-            return TACConst("legit", a.value == b.value)
-        if op == "!=":
-            return TACConst("legit", a.value != b.value)
     except Exception:
         return None
     return None

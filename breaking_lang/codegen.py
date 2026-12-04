@@ -222,13 +222,13 @@ class CodeGenerator:
             emit(TargetInstruction("LOAD", (scratch, str(operand))))
             return scratch
 
-        def store_result(dest: str, reg: str) -> None:
+        def emit_dest_op(target_op: str, args_prefix: tuple[Any, ...], dest: str) -> None:
             if self._is_temp(dest):
                 dreg = alloc.allocate_dest(dest, idx, emit)
-                if dreg != reg:
-                    emit(TargetInstruction("MOV", (dreg, reg)))
+                emit(TargetInstruction(target_op, (dreg, *args_prefix)))
             else:
-                emit(TargetInstruction("STORE", (dest, reg)))
+                emit(TargetInstruction(target_op, ("R6", *args_prefix)))
+                emit(TargetInstruction("STORE", (dest, "R6")))
 
         for idx, ins in enumerate(fn):
             op = ins.op
@@ -259,33 +259,17 @@ class CodeGenerator:
                     emit(TargetInstruction("STORE", (ins.result, sreg)))
 
             elif op in TAC_TO_ALU:
-                target_op = TAC_TO_ALU[op]
                 r1 = materialize(ins.arg1, "R6")
                 r2 = materialize(ins.arg2, "R7")
-                if self._is_temp(ins.result):
-                    dreg = alloc.allocate_dest(ins.result, idx, emit)
-                    emit(TargetInstruction(target_op, (dreg, r1, r2)))
-                else:
-                    emit(TargetInstruction(target_op, ("R6", r1, r2)))
-                    emit(TargetInstruction("STORE", (ins.result, "R6")))
+                emit_dest_op(TAC_TO_ALU[op], (r1, r2), ins.result)
 
             elif op in ("NEG", "NOT", "I2F"):
                 r1 = materialize(ins.arg1, "R6")
-                if self._is_temp(ins.result):
-                    dreg = alloc.allocate_dest(ins.result, idx, emit)
-                    emit(TargetInstruction(op, (dreg, r1)))
-                else:
-                    emit(TargetInstruction(op, ("R6", r1)))
-                    emit(TargetInstruction("STORE", (ins.result, "R6")))
+                emit_dest_op(op, (r1,), ins.result)
 
             elif op == "LOAD_IDX":
                 r_idx = materialize(ins.arg2, "R7")
-                if self._is_temp(ins.result):
-                    dreg = alloc.allocate_dest(ins.result, idx, emit)
-                    emit(TargetInstruction("LDIDX", (dreg, ins.arg1, r_idx)))
-                else:
-                    emit(TargetInstruction("LDIDX", ("R6", ins.arg1, r_idx)))
-                    emit(TargetInstruction("STORE", (ins.result, "R6")))
+                emit_dest_op("LDIDX", (ins.arg1, r_idx), ins.result)
 
             elif op == "STORE_IDX":
                 r_idx = materialize(ins.arg1, "R6")

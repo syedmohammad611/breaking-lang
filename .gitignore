@@ -7,8 +7,9 @@ __pycache__/
 # Generated compiler output artifacts
 output/
 
-# Local reference files & academic report (kept local, not in personal repo)
+# Local reference files, academic report & submission bundle (kept local, not in personal repo)
 Semester Project.pdf
 BrainRot_Handover/
 report/
+submission/
 *.docx
