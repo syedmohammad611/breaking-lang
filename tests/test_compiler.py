@@ -224,6 +224,14 @@ class EndToEndAndOptimizerTests(unittest.TestCase):
         self.assertEqual(run_source(src, optimize=False), ["44"])
         self.assertEqual(run_source(src, optimize=True), ["44"])
 
+    def test_calculator_example(self) -> None:
+        src = (ROOT / "examples" / "calculator.bb").read_text(encoding="utf-8")
+        inp = (ROOT / "examples" / "calculator.input.txt").read_text(encoding="utf-8").splitlines()
+        out = run_source(src, stdin_lines=inp, optimize=True)
+        self.assertEqual(out, run_source(src, stdin_lines=inp, optimize=False))
+        results = [line for line in out if not line.startswith("Enter ")]
+        self.assertEqual(results, ["20", "42", "Error: division by zero", "0", "2", "Calculator closed."])
+
 
 if __name__ == "__main__":
     unittest.main()
