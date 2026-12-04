@@ -1,0 +1,58 @@
+<program> ::= <function_list> <main_block>
+<function_list> ::= <function> <function_list> | ε
+<main_block> ::= "heisenberg" <block>
+<block> ::= "{" <statement_list> "}"
+<statement_list> ::= <statement> <statement_list> | ε
+<data_type> ::= "crystal" | "purity" | "flask" | "formula" | "legit"
+<return_type> ::= <data_type> | "ricin"
+<literal> ::= INT_LIT | FLOAT_LIT | CHAR_LIT | STRING_LIT | "pure" | "bunk"
+<statement> ::= <declaration> ";" | <identifier_statement> | <if_statement> | <for_loop> | <while_loop> | <do_while_loop> | <switch_statement> | <return_statement> | <input_statement> | <output_statement> | "bail" ";" | "nextCook" ";"
+<declaration> ::= <data_type> IDENTIFIER <declaration_tail>
+<declaration_tail> ::= "=" <expression> | "[" INT_LIT "]" <array_init> | ε
+<array_init> ::= "=" "{" <expression_list> "}" | ε
+<expression_list> ::= <expression> <expression_list_tail>
+<expression_list_tail> ::= "," <expression> <expression_list_tail> | ε
+<assignment> ::= <lvalue> "=" <expression>
+<lvalue> ::= IDENTIFIER <index_opt>
+<index_opt> ::= "[" <expression> "]" | ε
+<identifier_statement> ::= IDENTIFIER <identifier_tail> ";"
+<identifier_tail> ::= "=" <expression> | "[" <expression> "]" "=" <expression> | "(" <arguments> ")"
+<if_statement> ::= "suspect" "(" <expression> ")" <block> <else_part>
+<else_part> ::= "alibi" <else_tail> | ε
+<else_tail> ::= <block> | <if_statement>
+<for_loop> ::= "distribute" "(" <for_init> ";" <expression> ";" <assignment> ")" <block>
+<for_init> ::= <data_type> IDENTIFIER <scalar_init> | <assignment>
+<scalar_init> ::= "=" <expression> | ε
+<while_loop> ::= "cooking" "(" <expression> ")" <block>
+<do_while_loop> ::= "testBatch" <block> "cooking" "(" <expression> ")" ";"
+<switch_statement> ::= "cartel" "(" <expression> ")" "{" <case_list> <default_opt> "}"
+<case_list> ::= <case> <case_list_tail>
+<case_list_tail> ::= <case> <case_list_tail> | ε
+<case> ::= "batch" <case_constant> ":" <statement_list>
+<case_constant> ::= INT_LIT | "-" INT_LIT | CHAR_LIT
+<default_opt> ::= "backup" ":" <statement_list> | ε
+<function> ::= "cook" <return_type> IDENTIFIER "(" <parameters> ")" <block>
+<parameters> ::= <parameter> <parameter_tail> | ε
+<parameter> ::= <data_type> IDENTIFIER
+<parameter_tail> ::= "," <parameter> <parameter_tail> | ε
+<arguments> ::= <expression_list> | ε
+<return_statement> ::= "deliver" <return_value> ";"
+<return_value> ::= <expression> | ε
+<input_statement> ::= "interrogate" "(" <lvalue> ")" ";"
+<output_statement> ::= "broadcast" "(" <expression> ")" ";"
+<expression> ::= <or_expr>
+<or_expr> ::= <and_expr> <or_tail>
+<or_tail> ::= "OR" <and_expr> <or_tail> | ε
+<and_expr> ::= <equality_expr> <and_tail>
+<and_tail> ::= "AND" <equality_expr> <and_tail> | ε
+<equality_expr> ::= <rel_expr> <equality_tail>
+<equality_tail> ::= "==" <rel_expr> | "!=" <rel_expr> | ε
+<rel_expr> ::= <add_expr> <rel_tail>
+<rel_tail> ::= ">" <add_expr> | "<" <add_expr> | ">=" <add_expr> | "<=" <add_expr> | ε
+<add_expr> ::= <mul_expr> <add_tail>
+<add_tail> ::= "+" <mul_expr> <add_tail> | "-" <mul_expr> <add_tail> | ε
+<mul_expr> ::= <unary_expr> <mul_tail>
+<mul_tail> ::= "*" <unary_expr> <mul_tail> | "/" <unary_expr> <mul_tail> | "%" <unary_expr> <mul_tail> | ε
+<unary_expr> ::= "NOT" <unary_expr> | "-" <unary_expr> | <primary>
+<primary> ::= <literal> | IDENTIFIER <primary_tail> | "(" <expression> ")"
+<primary_tail> ::= "(" <arguments> ")" | "[" <expression> "]" | ε
